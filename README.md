@@ -1,6 +1,7 @@
 # AQI Trends Across Land Use and Region in California
 
 <img width="1200" height="613" alt="ca-times brightspotcdn" src="https://github.com/user-attachments/assets/45fe7684-ae38-49ca-b9e1-4123e428b0d0" />
+
 Image by: [Francine Orr / Los Angeles Times](https://www.latimes.com/local/california/la-me-explainer-air-20150723-story.html)
 
 # Purpose
@@ -9,14 +10,14 @@ This repository's purpose is to contain the data and .qmd document for the analy
 # Repository Stucture
 Below is this repository's structure:
 
-Land-Use-Effect-On-AQI
-└───.gitignore
-└───AQILandUseBlog.qmd
-└───LICENSE
-└───README.md
-└───images
-  └───ca-times.brightspotcdn.jpg
-  └───ArcGIS-Screenshot.png
+Land-Use-Effect-On-AQI\
+└───.gitignore\
+└───AQILandUseBlog.qmd\
+└───LICENSE\
+└───README.md\
+└───images\
+  └───ca-times.brightspotcdn.jpg\
+  └───ArcGIS-Screenshot.png\
   └───AQI_DAG.png
 
 # Data Access
