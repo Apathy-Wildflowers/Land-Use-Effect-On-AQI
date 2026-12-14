@@ -4,6 +4,8 @@
 
 Image by: [Francine Orr / Los Angeles Times](https://www.latimes.com/local/california/la-me-explainer-air-20150723-story.html)
 
+[Blog link](https://apathy-wildflowers.github.io/liamsarmiento/AQILandUseBlog.html)
+
 # Purpose
 This repository's purpose is to contain the data and .qmd document for the analysis of AQI trends across land use and physiographic region in California from 1980-2026. AQI and its trends are important for understanding and monitoring environmental health, and its relation land use, physiographic region, and time are all important for further quantifying the threats they pose to human health and informing our future with air quality.
 
