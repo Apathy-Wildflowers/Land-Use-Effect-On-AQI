@@ -1,0 +1,355 @@
+---
+title: "AQI Trends Across Land Use and Region in California"
+author: "Liam Sarmiento"
+date: "December 11, 2026"
+---
+
+![Smog over Los Angeles (2014)](images/ca-times.brightspotcdn.jpg)
+Image by: [Francine Orr / Los Angeles Times](https://www.latimes.com/local/california/la-me-explainer-air-20150723-story.html)
+
+[Github Repository Link](https://github.com/Apathy-Wildflowers/Land-Use-Effect-On-AQI)
+
+# Background
+
+In 1963, the U.S. passed the Clean Air Act to help control air pollution, which was also the same year the EPA was founded. The EPA went on to create the Air Quality Index (AQI), which is calculated using concentrations of major pollutants including particulate matter, ozone, carbon monoxide, nitrogen dioxide, and sulfur dioxide.
+
+With the continuing threat of climate change and human development, we need to know what the trends in AQI look like overtime. More specifically, how does land use affect AQI overtime, and do different land uses have different trends overtime?
+
+# About the data
+
+On the EPA website, you can access daily AQI data ranging back all the way from 1980 to 2026. Air quality is measured per site monitor, which also information of land use the monitor is on. We will also be using a map of California's physiographic regions to determine what geographic region a monitor is on, which we will then export back into our analysis to give another cateogorical dimension to our data. In total, this will give us 1 response variable of AQI and 3 explanatory variables of year, land use, and physiographic region.
+
+# Modeling the analysis
+
+Before beginning our analysis, let's build a DAG of our variables for our question. We would expect land use to affect AQI by whatever the land is being used by humans for, like industrial land use polluting the air and worsening AQI or a forest improving AQI. We would also expect physiographic region to affect AQI through air current, humidity, and elevation, but also affect land use by through what land is chosen to be developed on. Year is also expected to affect AQI through continued human pollution and technological development overtime. Below is our relationship diagram:
+
+![AQI DAG](images/AQI_DAG.png)
+
+For a more focused analysis area, we're going to look at California specifically and understand its trends in AQI there.
+
+# The Analysis
+
+Load all necesary packages
+```{r}
+# Load Packages
+library(tidyverse)
+library(geosphere)
+library(sf)
+library(tmap)
+library(emmeans)
+theme_set(theme_bw())
+```
+
+# Data wrangling
+
+First we need to read in the aqs site monitor data containing their location and land use data, then read in the daily AQI data for each year from 1980 to 2026.
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+aqs_sites <- read.csv("data/aqs_sites.csv")
+
+aqi_daily_2026 <- read.csv("data/daily_aqi_by_county_2026.csv")
+aqi_daily_2025 <- read.csv("data/daily_aqi_by_county_2025.csv")
+aqi_daily_2024 <- read.csv("data/daily_aqi_by_county_2024.csv")
+aqi_daily_2023 <- read.csv("data/daily_aqi_by_county_2023.csv")
+aqi_daily_2022 <- read.csv("data/daily_aqi_by_county_2022.csv")
+aqi_daily_2021 <- read.csv("data/daily_aqi_by_county_2021.csv")
+aqi_daily_2020 <- read.csv("data/daily_aqi_by_county_2020.csv")
+aqi_daily_2019 <- read.csv("data/daily_aqi_by_county_2019.csv")
+aqi_daily_2018 <- read.csv("data/daily_aqi_by_county_2018.csv")
+aqi_daily_2017 <- read.csv("data/daily_aqi_by_county_2017.csv")
+aqi_daily_2016 <- read.csv("data/daily_aqi_by_county_2016.csv")
+aqi_daily_2015 <- read.csv("data/daily_aqi_by_county_2015.csv")
+aqi_daily_2014 <- read.csv("data/daily_aqi_by_county_2014.csv")
+aqi_daily_2013 <- read.csv("data/daily_aqi_by_county_2013.csv")
+aqi_daily_2012 <- read.csv("data/daily_aqi_by_county_2012.csv")
+aqi_daily_2011 <- read.csv("data/daily_aqi_by_county_2011.csv")
+aqi_daily_2010 <- read.csv("data/daily_aqi_by_county_2010.csv")
+aqi_daily_2009 <- read.csv("data/daily_aqi_by_county_2009.csv")
+aqi_daily_2008 <- read.csv("data/daily_aqi_by_county_2008.csv")
+aqi_daily_2007 <- read.csv("data/daily_aqi_by_county_2007.csv")
+aqi_daily_2006 <- read.csv("data/daily_aqi_by_county_2006.csv")
+aqi_daily_2005 <- read.csv("data/daily_aqi_by_county_2005.csv")
+aqi_daily_2004 <- read.csv("data/daily_aqi_by_county_2004.csv")
+aqi_daily_2003 <- read.csv("data/daily_aqi_by_county_2003.csv")
+aqi_daily_2002 <- read.csv("data/daily_aqi_by_county_2002.csv")
+aqi_daily_2001 <- read.csv("data/daily_aqi_by_county_2001.csv")
+aqi_daily_2000 <- read.csv("data/daily_aqi_by_county_2000.csv")
+aqi_daily_1999 <- read.csv("data/daily_aqi_by_county_1999.csv")
+aqi_daily_1998 <- read.csv("data/daily_aqi_by_county_1998.csv")
+aqi_daily_1997 <- read.csv("data/daily_aqi_by_county_1997.csv")
+aqi_daily_1996 <- read.csv("data/daily_aqi_by_county_1996.csv")
+aqi_daily_1995 <- read.csv("data/daily_aqi_by_county_1995.csv")
+aqi_daily_1994 <- read.csv("data/daily_aqi_by_county_1994.csv")
+aqi_daily_1993 <- read.csv("data/daily_aqi_by_county_1993.csv")
+aqi_daily_1992 <- read.csv("data/daily_aqi_by_county_1993.csv")
+aqi_daily_1991 <- read.csv("data/daily_aqi_by_county_1992.csv")
+aqi_daily_1990 <- read.csv("data/daily_aqi_by_county_1991.csv")
+aqi_daily_1989 <- read.csv("data/daily_aqi_by_county_1990.csv")
+aqi_daily_1988 <- read.csv("data/daily_aqi_by_county_1989.csv")
+aqi_daily_1987 <- read.csv("data/daily_aqi_by_county_1988.csv")
+aqi_daily_1986 <- read.csv("data/daily_aqi_by_county_1987.csv")
+aqi_daily_1985 <- read.csv("data/daily_aqi_by_county_1986.csv")
+aqi_daily_1984 <- read.csv("data/daily_aqi_by_county_1985.csv")
+aqi_daily_1983 <- read.csv("data/daily_aqi_by_county_1984.csv")
+aqi_daily_1983 <- read.csv("data/daily_aqi_by_county_1983.csv")
+aqi_daily_1982 <- read.csv("data/daily_aqi_by_county_1982.csv")
+aqi_daily_1981 <- read.csv("data/daily_aqi_by_county_1981.csv")
+aqi_daily_1980 <- read.csv("data/daily_aqi_by_county_1980.csv")
+
+# AQI bind part 1
+all_aqi_daily1 <- bind_rows(aqi_daily_2026, aqi_daily_2025, aqi_daily_2024, aqi_daily_2023, aqi_daily_2022, aqi_daily_2021, aqi_daily_2020, aqi_daily_2019, aqi_daily_2018, aqi_daily_2017, aqi_daily_2016, aqi_daily_2015, aqi_daily_2014, aqi_daily_2013, aqi_daily_2012, aqi_daily_2011, aqi_daily_2010, aqi_daily_2009, aqi_daily_2008, aqi_daily_2007)
+
+# Add all aqi data with `State.Code` as string (AQI bind part 2)
+all_aqi_daily2 <- bind_rows(aqi_daily_2006, aqi_daily_2005, aqi_daily_2004, aqi_daily_2003, aqi_daily_2002, aqi_daily_2001, aqi_daily_2000, aqi_daily_1999, aqi_daily_1998, aqi_daily_1997, aqi_daily_1996, aqi_daily_1995)
+
+# Remove all invalid state codes
+all_aqi_daily2 <- all_aqi_daily2 |>
+    filter(State.Code != "CC")
+
+# Turn `State.Code` into int data type to make mergeable
+all_aqi_daily2$State.Code <- as.integer(all_aqi_daily2$State.Code)
+
+# AQI bind part 3
+all_aqi_daily3 <- bind_rows(aqi_daily_1994, aqi_daily_1993, aqi_daily_1992, aqi_daily_1991, aqi_daily_1990, aqi_daily_1989, aqi_daily_1988, aqi_daily_1987, aqi_daily_1986, aqi_daily_1985, aqi_daily_1984, aqi_daily_1983, aqi_daily_1982, aqi_daily_1981, aqi_daily_1980)
+
+all_aqi_daily <- bind_rows(all_aqi_daily1, all_aqi_daily2, all_aqi_daily3)
+```
+
+Let's rename columns to make it easier to work with and add a defining_site column to the AQI sites data so we join it at this column later.
+```{r}
+aqs_sites <- aqs_sites |> 
+    rename(state_name = "State.Name") |> 
+    rename(county_name = "County.Name") |> 
+    rename(land_use = "Land.Use") |> 
+    rename(state_code = "State.Code") |> 
+    rename(county_code = "County.Code") |> 
+    rename(site_number = "Site.Number")
+
+# Add 4 digit padding to site_number
+aqs_sites$site_number <- sprintf("%04d", aqs_sites$site_number)
+
+# Add 3 digit padding to county_code
+aqs_sites$county_code <- sprintf("%03d", aqs_sites$county_code)
+
+# Add defining_site column 
+aqs_sites <- aqs_sites |> 
+    unite(col = "state_county_code", state_code, county_code, sep = "-", remove = FALSE) |> 
+    unite(col = "defining_site", state_county_code, site_number, sep = "-", remove = FALSE) 
+```
+
+Next, let's filter the AQI sites to only California, write it into a csv, then place into ArcGIS online. 
+```{r}
+# Filter to aqs_sites just to California
+aqs_sites_ca <- aqs_sites |> 
+    filter(state_name == "California")
+
+aqs_sites_ca |>
+  count(Datum, sort = TRUE)
+
+aqs_sites_ca_WGS84 <- aqs_sites_ca |> 
+    filter(Datum == "WGS84")
+aqs_sites_ca_NAD83 <- aqs_sites_ca |> 
+    filter(Datum == "NAD83")
+
+aqs_sites_ca_WGS84 <- aqs_sites_ca_WGS84 |> 
+    select(defining_site, land_use, Latitude, Longitude)
+aqs_sites_ca_NAD83 <- aqs_sites_ca_NAD83 |> 
+    select(defining_site, land_use, Latitude, Longitude)
+
+# Write aqs sites to csv to put into arcGIS online
+write.csv(aqs_sites_ca_WGS84, "aqs_sites_ca_WGS84.csv", row.names = FALSE)
+write.csv(aqs_sites_ca_NAD83, "aqs_sites_ca_NAD83.csv", row.names = FALSE)
+```
+
+![ArcGIS Screenshot](images/ArcGIS-Screenshot.png)
+Screenshot of all AQI sites mapped onto California physiographic regions in ArcGIS online.
+
+After joining each AQI site to a physiographic region, we can read back in the data as a csv again. We also clean up the AQI sites dataframe to just land use, defining site, and physiographic region, and also remove unknown and extremely small land use types.
+```{r}
+# Read back in aqs sites over physiographic regions
+aqs_sites_physiographic <- read.csv("data/aqs_sites_physiographic.csv")
+
+# Filter aqs_sites to just defining site ID, land_use
+aqs_sites_id <- aqs_sites_physiographic |> 
+    select(defining_site, land_use, SECTION_) |> 
+    rename(physiographic_region = "SECTION_")
+
+# Remove unknown and blank land use, also blighted and military (only 1 of each)
+aqs_sites_id <- aqs_sites_id |> 
+    filter(land_use != "UNKNOWN" & land_use != "" & land_use != "BLIGHTED AREAS" & land_use != "MILITARY RESERVATION" )
+```
+
+We add our final predictor variable, year, into a column, and then take the average AQI by defining site and year to get our annual AQI averages for each site. Finally, we join the AQI yearly data with the AQI site data to get all four variables of site monitor AQI average, year, land use, and physiographic region.
+```{r}
+# Create year column
+all_aqi_daily <- all_aqi_daily |> 
+    mutate(year = substr(Date, 1, 4)) |> 
+    mutate(year = as.double(year))
+
+# Mean AQI by year AND defining site
+
+all_aqi_annual_average <- all_aqi_daily |> 
+  group_by(year, Defining.Site) |>
+  summarise(site_avg = mean(AQI, na.rm = TRUE))
+
+# Join land use
+all_aqi_annual_average <- all_aqi_annual_average |> 
+    rename(defining_site = "Defining.Site")
+
+all_aqi_annual_average <- inner_join(all_aqi_annual_average, aqs_sites_id, by = join_by(defining_site))
+```
+
+# Visualizing data
+
+Let's see what the different land use categories and physiographic regions are contained within our AQI data.
+```{r}
+# All land use categories
+unique(all_aqi_annual_average$land_use)
+
+# All physiographic regions
+unique(all_aqi_annual_average$physiographic_region)
+```
+
+Now let's visualize the data, first through boxplots of AQI versus land use, then AQI versus physiographic region.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+# Create boxplot of land use vs average AQI
+ggplot(all_aqi_annual_average, aes(x = land_use, y = site_avg)) +
+  geom_boxplot(alpha = 0.9, width = 0.2) +
+  labs(title = "Land Use vs AQI in California(1980-2026)", x = "Land Use", y = "Average AQI",) +
+  theme(
+  axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
+
+# Create boxplot of physiographic region vs average AQI
+ggplot(all_aqi_annual_average, aes(x = physiographic_region, y = site_avg)) +
+  geom_boxplot(alpha = 0.9, width = 0.2) +
+  labs(title = "Physiographic Region vs AQI in California (1980-2026)", x = "Land Use", y = "Average AQI",) +
+  theme(
+  axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
+
+```
+
+These visualizations tell us that the highest average AQI of land use is desert, while the highest of physiographic region is Basin and Range. This, of course, ignores year as a variable, and does not tell us about the relationships overtime.
+
+Let's also visualize AQI versus Year, colored by land use and split by physiographic region. 
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+# Customize colors for readability
+my_colors <- c("AGRICULTURAL" = "green1", "COMMERCIAL" = "gray35", "DESERT" = "navajowhite3", "FOREST" = "green4", "INDUSTRIAL" = "firebrick3", "MOBILE" = "darkorchid1", "RESIDENTIAL" = "royalblue2")
+
+# Create box plot
+ggplot(all_aqi_annual_average, aes(x = year, y = site_avg, color = land_use)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  scale_color_manual(values = my_colors) +
+  facet_wrap(~physiographic_region) +
+  labs(title = "AQI vs Year in California (1980-2026)", subtitle = "Split by physiographic region", x = "Year", y = "Average AQI",) +
+  theme(axis.text.x = element_text(size = 7, angle = 90, hjust = 0.5, vjust = 1))
+```
+
+# Significant AQI trend across land uses overtime?
+
+It's a little hard to quantify whether AQI has a significant change in trend overtime based on land uses just looking at the graphs, so let's create an interactive and test it against an additive model using ANOVA with significance level of 0.05 to see if year's interaction with land use explains anything. In our box plots of land use vs AQI, there is a majority of small values with very large outliers so we're going to use gamma regression.
+
+Model:
+
+HO: There is no difference between the interactive and additive model.
+H1: The interactive model better explains the relationship 
+
+Additive:
+AQI ~ Year + Land Use + Physiographic Region
+
+log(μ) = B0 + B1(Year) + B2(Land use = COMMERCIAL) + B3(Land use = DESERT) + B4(Land use = FOREST) + B5(Land use = INDUSTRIAL) + B6(Land use = MOBILE) + B7(Land use = MOBILE) + B8(Region = Cascade Ranges) + B9(Region = Cascade Ranges) + B10(Region = Central Valley) + B11(Region = Coast Ranges-North) + B12(Region = Coast Ranges-South) + B13(Region = Colorado Desert) + B14(Region = Modoc Plateau) + B15(Region = Mojave Desert) + B16(Region = Northwest/Klamath) + B17(Region = Sierra Nevada) + B18(Region = South Coast/Peninsular Ranges) + B19(Region = Transverse Ranges)
+
+Interactive:
+AQI ~ Year * Land Use + Physiographic Region
+
+log(μ) = B0 + B1(Year) + B2(Land use = COMMERCIAL) + B3(Land use = DESERT) + B4(Land use = FOREST) + B5(Land use = INDUSTRIAL) + B6(Land use = MOBILE) + B7(Land use = MOBILE) + B8(Region = Cascade Ranges) + B9(Region = Cascade Ranges) + B10(Region = Central Valley) + B11(Region = Coast Ranges-North) + B12(Region = Coast Ranges-South) + B13(Region = Colorado Desert) + B14(Region = Modoc Plateau) + B15(Region = Mojave Desert) + B16(Region = Northwest/Klamath) + B17(Region = Sierra Nevada) + B18(Region = South Coast/Peninsular Ranges) + B19(Region = Transverse Ranges) + B20(Year * COMMERICAL) + B21(Year * DESERT) + B22(Year * FOREST) + B23(Year * INDUSTRIAL) + B24(Year * MOBILE) + B25(Year * RESIDENTIAL)
+
+AQI ~ Gamma(μ,α)
+
+Make additive vs interactive model and run ANOVA test
+```{r}
+# Coerce the one observation of 0 into extremely small positive number
+all_aqi_annual_average$site_avg[all_aqi_annual_average$site_avg == 0] <- 0.01
+
+# Fit into additive model
+aqi_gamma_additive <- glm(
+    site_avg ~ year + land_use + physiographic_region,
+    family = Gamma(link = "log"),
+    data = all_aqi_annual_average
+)
+
+# Fit into interactive model
+aqi_gamma_interactive <- glm(
+    site_avg ~ year * land_use + physiographic_region,
+    family = Gamma(link = "log"),
+    data = all_aqi_annual_average
+)
+
+anova(aqi_gamma_additive, aqi_gamma_interactive)
+```
+
+Our ANOVA test gave us an extremely small p value of 0.000009837, which is below our signigficance threshhold of 0.05, meaning that the interaction between year and land use is significant, but we can't actually see the trends of land use vs year overtime.
+
+The `emmeans` package let's combine the interaction of multiple coefficients at once, meaning we can integrate the interaction of land use and time along with physiographic region to see how AQI trends differently across land uses overtime.
+```{r}
+#emmeans Integrates interaction of land use and time combining our multiple coefficients
+# Create ggplot of land use vs yearly AQI trend
+land_use_trends <- emtrends(aqi_gamma_interactive, ~ land_use, var = "year")
+land_use_trends |> 
+    as_tibble() |> 
+    mutate(land_use = fct_reorder(land_use, year.trend)) |> 
+    ggplot(aes(year.trend, land_use)) +
+    geom_pointrange(aes(xmin = lower.CL, xmax = upper.CL)) +
+    labs(title = "AQI yearly trend vs Land Use in California (1980-2026)", x = "Yearly AQI Trend", y = "Land Use",)
+```
+
+In this visualization, we can finally see how AQI trends overtime versus land use, with respect to the interaction between land use and time and physiographic region. All of our land use trends are below zero, meaning that AQI has been trending downward yearly no matter the land use, with desert having the greatest downward trend.
+
+Let us also visualize this trend overtime by looking at the mean AQI (integrated with the year:land use interaction and physiographic region) versus land use in 1980 versus 2026.
+```{r}
+# Comparing the expected AQI across land uses in 1980 and 2026
+land_use_expected <- emmeans(aqi_gamma_interactive, 
+~ land_use | year, 
+at = list(year = c(1980, 2026)))
+land_use_expected |> 
+    as_tibble() |> 
+    mutate(land_use = fct_reorder(land_use, emmean),
+    aqi_mean = exp(emmean),
+    aqi_lwr = exp(lower.CL),
+    aqi_upr = exp(upper.CL)) |> 
+    ggplot(aes(land_use, aqi_mean)) +
+    geom_pointrange(aes(ymin = aqi_lwr, ymax = aqi_upr)) +
+    facet_grid(cols = vars(year)) +
+    theme(axis.text.x = element_text(angle = 90))+
+    labs(title = "Land Use vs AQI mean 1980 and 2026", subtitle = "(Year*Land Use interaction and physiographic region integrated)", x = "Land Use", y = "Mean AQI",)
+```
+
+Here, we can see much more clearly that AQI across land uses (after integration) definitely does experience change overtime with land use, residential, forest, and desert going down comparing 1980 to 2026, with desert specifically going down the most.
+
+# Findings and discussion
+
+To answer our question, land use does seem to affect AQI overtime after adjusting for land use, year, the interaction of year and land use, and physiographic region. Looking at the AQI yearly trend vs land use graph, we can see that all observations for land use are below zero, meaning that across all land uses, yearly AQI trend is going generally downward, but the rate at which this happens seems to differ between land uses, with desert have the greatest yearly AQI trend drop, followed by residential and forest. This is interesting because one would expect AQI to drop further in forests through trees and foliage being able to reduce air pollution more than residential or desert land use would be able to. Further, desert having the greatest downward AQI trend makes sense when we consider the fact that the Mojave Desert in California may have been downwind of the Nevada Test Site and its bomb testing going from 1951 to 1992, coninciding with our AQI data.
+
+Another hopeful finding from this analysis is that AQI seems to have been going down since 1980, which is not what I was personally expecting to find as urbanization and industrialization continue to happen. This may be from the fact that collective education and awareness of environmental health has been going up, leading to stricter pollution regulations and better AQI.
+
+As for limitations with our analysis, there are not an equal amount of site monitors to measure AQI for each land use nor physiographic region, so this may skew our data more extremely for the land uses and physiographic regions with less site monitors. Another limitation is that we did not account for which pollutant defined the AQI for each day. Ground level ozone, fine and coarse particulate matter, carbon monoxide, sulfer dioxide, and nitrogen dioxide each have their own sources and trends, and this is not accounted for in this analysis. Future analyses may take each day's defning pollutant into account to each pollutant's interaction with land use and physiographic region and time. Another direction beyond this analysis may examine CO2 levels rather than AQI, as CO2 is not a pollutant when calculating AQI, and would be interested to see how CO2 interacts with land use and physiographic region.
+
+# References: 
+
+ArcGIS, ProfessorOKeefe. California's Physiographic Regions (2021). https://www.arcgis.com/home/item.html?id=f75eae4d5d6046b8b24f1d99415e44bd+#overview.
+
+Horn, S. A., & Dasgupta, P. K. (2024). The air quality index (AQI) in historical and analytical perspective A tutorial review. Talanta, 267, 125260. https://www.sciencedirect.com/science/article/pii/S0039914023010111.
+
+Minnesota Pollution Control Agency. Understanding the air quality index (AQI). Minnesota Pollution Control Agency. (2026). https://www.pca.state.mn.us/air-water-land-climate/understanding-the-air-quality-index-aqi.
+
+Nevada test site. (2026). In Wikipedia. https://en.wikipedia.org/w/index.php?title=Nevada_Test_Site&oldid=1389727399
+
+UCAR. (2024). How weather affects air quality. Scied.Ucar.Edu. https://scied.ucar.edu/learning-zone/air-quality/how-weather-affects-air-quality
+
+United States Environmental Protection Agency. Daily AQI. (2026). https://aqs.epa.gov/aqsweb/airdata/download_files.html#Annual.
