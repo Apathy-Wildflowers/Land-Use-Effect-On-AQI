@@ -16,9 +16,9 @@ Land-Use-Effect-On-AQI\
 └───LICENSE\
 └───README.md\
 └───images\
-  └───ca-times.brightspotcdn.jpg\
-  └───ArcGIS-Screenshot.png\
-  └───AQI_DAG.png
+&emsp;└───ca-times.brightspotcdn.jpg\
+&emsp;└───ArcGIS-Screenshot.png\
+&emsp;└───AQI_DAG.png
 
 # Data Access
 Data is not stored in this repository, but was pulled from the [US EPA website](https://aqs.epa.gov/aqsweb/airdata/download_files.html#AQI). If you would like to download the data and run the code yourself, first create a folder called /data/ and follow the EPA reference link. From there, download the `Site Listing` under "Site and Monitor Descriptions", and then under "Daily AQI - Air Quality Index" download every single year from 1980 to 2026 and then place into the /data/ folder.
